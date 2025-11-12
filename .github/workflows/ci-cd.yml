@@ -31,17 +31,20 @@ jobs:
 
   # --- ЗАВДАННЯ 2: ЗБІРКА ТА ПУБЛІКАЦІЯ ---
   push-to-registry:
-    # Це завдання почнеться, ТІЛЬКИ ЯКЩО 'build-and-test' успішно завершилось
     needs: build-and-test
     runs-on: ubuntu-latest
 
+    # !!! ОСЬ ЦЕ ВИПРАВЛЕННЯ !!!
+    # Ми явно просимо GitHub надати нам права
+    # на 'packages: write' (запис у Registry)
+    permissions:
+      contents: read
+      packages: write 
+
     steps:
-      # 1. Крок: Завантажити код з репозиторію
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Крок: Увійти в GitHub Container Registry (наше сховище Docker-образів)
-      # GITHUB_TOKEN - це секретний "пароль", який GitHub Actions надає автоматично
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -49,12 +52,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 3. Крок: Зібрати Docker-образ і "запушити" його
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
-          # Ми "тегаємо" (називаємо) наш образ у форматі:
-          # ghcr.io/ІМ'Я_ТВОГО_АККАУНТА/ІМ'Я_РЕПОЗИТОРІЯ:latest
           tags: ghcr.io/${{ github.repository }}:latest
