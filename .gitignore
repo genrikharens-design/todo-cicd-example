@@ -1,0 +1,14 @@
+# Папка з бібліотеками (вона відновлюється командою npm install)
+node_modules/
+
+# Папка з результатами E2E-тестів Playwright
+test-results/
+
+# Звіти Playwright
+playwright-report/
+
+# Лог-файли npm
+npm-debug.log
+
+# Файли конфігурації Mac
+.DS_Store
