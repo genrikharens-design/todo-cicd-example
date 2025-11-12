@@ -1,44 +1,60 @@
-# Назва нашого воркфлоу (буде видно на GitHub)
 name: CI/CD Pipeline
 
-# Тригер: Запускати цей воркфлоу при кожному 'push' у гілку 'main'
 on:
   push:
     branches: [ "main" ]
 
-# Завдання (Jobs), які потрібно виконати
 jobs:
-  # Назва нашого першого (і єдиного) завдання
+  # --- ЗАВДАННЯ 1: ТЕСТУВАННЯ ---
   build-and-test:
-    # На якій операційній системі запускати (Ubuntu - найпоширеніший)
     runs-on: ubuntu-latest
-
-    # Кроки (Steps), які потрібно виконати по черзі
     steps:
-      # 1. Крок: Завантажити код з репозиторію
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Крок: Налаштувати Node.js (ми використовували версію 18)
       - name: Setup Node.js v18
         uses: actions/setup-node@v4
         with:
           node-version: 18
 
-      # 3. Крок: Встановити залежності
-      # 'npm ci' - це швидша і надійніша версія 'npm install' для серверів
       - name: Install dependencies
         run: npm ci
 
-      # 4. Крок: Запустити Unit та API тести (Jest)
       - name: Run Unit & API Tests
         run: npm test
 
-      # 5. Крок: Встановити браузери для Playwright
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
 
-      # 6. Крок: Запустити E2E тести (Playwright)
-      # Наш playwright.config.js сам запустить сервер
       - name: Run E2E Tests
         run: npm run test:e2e
+
+  # --- ЗАВДАННЯ 2: ЗБІРКА ТА ПУБЛІКАЦІЯ ---
+  push-to-registry:
+    # Це завдання почнеться, ТІЛЬКИ ЯКЩО 'build-and-test' успішно завершилось
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Крок: Завантажити код з репозиторію
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Крок: Увійти в GitHub Container Registry (наше сховище Docker-образів)
+      # GITHUB_TOKEN - це секретний "пароль", який GitHub Actions надає автоматично
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 3. Крок: Зібрати Docker-образ і "запушити" його
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          # Ми "тегаємо" (називаємо) наш образ у форматі:
+          # ghcr.io/ІМ'Я_ТВОГО_АККАУНТА/ІМ'Я_РЕПОЗИТОРІЯ:latest
+          tags: ghcr.io/${{ github.repository }}:latest
