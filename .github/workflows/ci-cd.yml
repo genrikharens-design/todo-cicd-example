@@ -1,0 +1,44 @@
+# Назва нашого воркфлоу (буде видно на GitHub)
+name: CI/CD Pipeline
+
+# Тригер: Запускати цей воркфлоу при кожному 'push' у гілку 'main'
+on:
+  push:
+    branches: [ "main" ]
+
+# Завдання (Jobs), які потрібно виконати
+jobs:
+  # Назва нашого першого (і єдиного) завдання
+  build-and-test:
+    # На якій операційній системі запускати (Ubuntu - найпоширеніший)
+    runs-on: ubuntu-latest
+
+    # Кроки (Steps), які потрібно виконати по черзі
+    steps:
+      # 1. Крок: Завантажити код з репозиторію
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Крок: Налаштувати Node.js (ми використовували версію 18)
+      - name: Setup Node.js v18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      # 3. Крок: Встановити залежності
+      # 'npm ci' - це швидша і надійніша версія 'npm install' для серверів
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Крок: Запустити Unit та API тести (Jest)
+      - name: Run Unit & API Tests
+        run: npm test
+
+      # 5. Крок: Встановити браузери для Playwright
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      # 6. Крок: Запустити E2E тести (Playwright)
+      # Наш playwright.config.js сам запустить сервер
+      - name: Run E2E Tests
+        run: npm run test:e2e
